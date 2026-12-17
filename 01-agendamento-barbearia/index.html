@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BarberPro — Agendamento Online</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,Arial,sans-serif}
+:root{--bg:#0c0c0f;--card:#17171d;--gold:#e8b34b;--txt:#f5f1e8;--mut:#a49f93;--ok:#2ecc71;--bad:#e74c3c}
+body{background:var(--bg);color:var(--txt)}
+header{position:sticky;top:0;z-index:9;background:rgba(12,12,15,.92);backdrop-filter:blur(10px);padding:16px 5%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #26262f}
+.logo{font-size:24px;font-weight:900;letter-spacing:1px}.logo span{color:var(--gold)}
+nav a{color:var(--txt);text-decoration:none;margin-left:20px;font-size:14px}
+.hero{padding:70px 5% 40px;text-align:center;background:radial-gradient(700px 320px at 50% -80px,#e8b34b33,transparent)}
+.hero h1{font-size:clamp(36px,6vw,64px);line-height:1.05}.hero h1 span{color:var(--gold)}
+.hero p{color:var(--mut);margin:16px auto;max-width:560px}
+.stats{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+.stat{background:var(--card);border:1px solid #26262f;border-radius:16px;padding:16px 22px;min-width:140px}
+.stat b{font-size:24px;color:var(--gold);display:block}.stat small{color:var(--mut)}
+main{padding:30px 5% 70px;max-width:1150px;margin:auto}
+h2{margin:34px 0 16px;font-size:26px}h2 span{color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.card{background:var(--card);border:2px solid #26262f;border-radius:18px;padding:20px;cursor:pointer;transition:.2s}
+.card:hover{transform:translateY(-3px);border-color:#3a3a46}
+.card.sel{border-color:var(--gold);background:#1e1b13}
+.card .ico{font-size:34px}.card h3{margin:10px 0 6px}.card p{color:var(--mut);font-size:14px}
+.price{color:var(--gold);font-weight:900;font-size:20px;margin-top:12px}
+.avatar{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#8a5a12);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#111}
+.slots{display:flex;flex-wrap:wrap;gap:10px}
+.slot{background:var(--card);border:2px solid #26262f;color:var(--txt);padding:12px 18px;border-radius:12px;cursor:pointer;font-weight:700}
+.slot.sel{background:var(--gold);color:#111;border-color:var(--gold)}
+.slot:disabled{opacity:.3;cursor:not-allowed;text-decoration:line-through}
+form{background:var(--card);border:1px solid #26262f;border-radius:20px;padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label{font-size:13px;color:var(--mut);display:block;margin-bottom:6px}
+input,select{width:100%;padding:14px;border-radius:12px;border:1px solid #33333f;background:#0f0f13;color:var(--txt);font-size:15px}
+.full{grid-column:1/-1}
+.btn{background:var(--gold);color:#111;border:0;padding:16px;border-radius:14px;font-weight:900;font-size:16px;cursor:pointer;width:100%}
+.btn:hover{filter:brightness(1.08)}
+.booking{background:var(--card);border:1px solid #26262f;border-left:5px solid var(--gold);border-radius:14px;padding:16px;margin-bottom:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.booking small{color:var(--mut)}
+.del{background:#2a1414;color:#ff8a7a;border:1px solid #5a2222;padding:9px 14px;border-radius:10px;cursor:pointer;font-weight:700}
+.whats{background:#12351f;color:#5ee38d;border:1px solid #1f6b3a;padding:9px 14px;border-radius:10px;cursor:pointer;font-weight:700;text-decoration:none}
+.empty{color:var(--mut);text-align:center;padding:30px;border:1px dashed #333;border-radius:16px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--ok);color:#06280f;font-weight:900;padding:15px 24px;border-radius:14px;transition:.3s;z-index:99}
+.toast.show{transform:translateX(-50%)}
+footer{text-align:center;color:var(--mut);padding:30px;font-size:13px}
+@media(max-width:640px){form{grid-template-columns:1fr}nav a{margin-left:12px}}
+</style></head><body>
+<header><div class="logo">BARBER<span>PRO</span></div><nav><a href="#servicos">Serviços</a><a href="#agendar">Agendar</a><a href="#meus">Meus horários</a></nav></header>
+<section class="hero"><h1>Seu corte marcado<br>em <span>30 segundos</span></h1>
+<p>Escolha o serviço, o barbeiro e o horário. Sem fila, sem espera, confirmação na hora pelo WhatsApp.</p>
+<div class="stats"><div class="stat"><b id="stTotal">0</b><small>agendamentos</small></div>
+<div class="stat"><b>4.9★</b><small>avaliação</small></div><div class="stat"><b>Seg–Sáb</b><small>9h às 20h</small></div></div></section>
+<main>
+<h2 id="servicos">1. Escolha o <span>serviço</span></h2><div class="grid" id="services"></div>
+<h2>2. Escolha o <span>barbeiro</span></h2><div class="grid" id="barbers"></div>
+<h2 id="agendar">3. Dia e <span>horário</span></h2>
+<div style="max-width:320px;margin-bottom:16px"><label>Data</label><input type="date" id="date"></div>
+<div class="slots" id="slots"></div>
+<h2>4. Seus <span>dados</span></h2>
+<form id="form">
+<div><label>Nome completo *</label><input id="name" required placeholder="Ex.: João Silva"></div>
+<div><label>WhatsApp *</label><input id="phone" required placeholder="(85) 99999-9999"></div>
+<div class="full"><label>WhatsApp da barbearia (para confirmação)</label><input id="shopPhone" placeholder="5585999999999"></div>
+<div class="full" id="summary" style="color:var(--mut)"></div>
+<button class="btn full">✅ Confirmar agendamento</button>
+</form>
+<h2 id="meus">Meus <span>agendamentos</span></h2><div id="bookings"></div>
+</main><footer>BarberPro • Sistema de agendamento para barbearias e salões • Feito para vender</footer>
+<div class="toast" id="toast"></div>
+<script>
+const SERVICES=[
+{id:1,ico:'✂️',name:'Corte Degradê',desc:'Degradê navalhado + acabamento',price:35,time:40},
+{id:2,ico:'🧔',name:'Barba Completa',desc:'Toalha quente, navalha e óleo',price:30,time:30},
+{id:3,ico:'👑',name:'Corte + Barba',desc:'O combo mais pedido da casa',price:55,time:70},
+{id:4,ico:'🎨',name:'Pigmentação',desc:'Cobertura e definição do corte',price:45,time:50},
+{id:5,ico:'👦',name:'Corte Kids',desc:'Até 12 anos, com paciência',price:28,time:35},
+{id:6,ico:'💆',name:'Sobrancelha',desc:'Design na navalha',price:15,time:15}];
+const BARBERS=[{id:1,name:'Rafael',role:'Especialista em degradê'},{id:2,name:'Diego',role:'Barba e pigmentação'},{id:3,name:'Lucas',role:'Cortes clássicos'}];
+const TIMES=['09:00','09:40','10:20','11:00','13:00','13:40','14:20','15:00','15:40','16:20','17:00','17:40','18:20','19:00','19:40'];
+let sel={service:null,barber:null,time:null};
+const $=id=>document.getElementById(id);
+const money=v=>'R$ '+v.toFixed(2).replace('.',',');
+let bookings=JSON.parse(localStorage.getItem('barberpro')||'[]');
+$('shopPhone').value=localStorage.getItem('barberpro_shop')||'';
+const today=new Date();$('date').value=today.toISOString().slice(0,10);$('date').min=today.toISOString().slice(0,10);
+function render(){
+ $('services').innerHTML=SERVICES.map(s=>`<div class="card ${sel.service===s.id?'sel':''}" onclick="pick('service',${s.id})"><div class="ico">${s.ico}</div><h3>${s.name}</h3><p>${s.desc} • ${s.time} min</p><div class="price">${money(s.price)}</div></div>`).join('');
+ $('barbers').innerHTML=BARBERS.map(b=>`<div class="card ${sel.barber===b.id?'sel':''}" onclick="pick('barber',${b.id})"><div class="avatar">${b.name[0]}</div><h3>${b.name}</h3><p>${b.role}</p></div>`).join('');
+ const taken=bookings.filter(b=>b.date===$('date').value&&b.barber===sel.barber).map(b=>b.time);
+ $('slots').innerHTML=TIMES.map(t=>`<button type="button" class="slot ${sel.time===t?'sel':''}" ${taken.includes(t)?'disabled':''} onclick="pick('time','${t}')">${t}</button>`).join('');
+ const s=SERVICES.find(x=>x.id===sel.service),b=BARBERS.find(x=>x.id===sel.barber);
+ $('summary').textContent=s&&b&&sel.time?`Resumo: ${s.name} com ${b.name}, ${$('date').value.split('-').reverse().join('/')} às ${sel.time} — ${money(s.price)}`:'Selecione serviço, barbeiro e horário para ver o resumo.';
+ $('stTotal').textContent=bookings.length;
+ $('bookings').innerHTML=bookings.length?bookings.slice().reverse().map(b=>`<div class="booking"><div><b>${b.serviceName}</b> com ${b.barberName}<br><small>${b.date.split('-').reverse().join('/')} às ${b.time} • ${b.name} • ${money(b.price)}</small></div><div style="display:flex;gap:8px"><a class="whats" target="_blank" href="https://wa.me/${b.shopPhone||''}?text=${encodeURIComponent('Olá! Agendei '+b.serviceName+' dia '+b.date.split('-').reverse().join('/')+' às '+b.time+'. Nome: '+b.name)}">WhatsApp</a><button class="del" onclick="cancelB(${b.id})">Cancelar</button></div></div>`).join(''):'<div class="empty">Nenhum agendamento ainda. Escolha um horário acima 👆</div>';
+}
+function pick(k,v){sel[k]=v;render()}
+function cancelB(id){bookings=bookings.filter(b=>b.id!==id);save();toast('Agendamento cancelado')}
+function save(){localStorage.setItem('barberpro',JSON.stringify(bookings));render()}
+function toast(m){$('toast').textContent=m;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}
+$('date').onchange=()=>{sel.time=null;render()};
+$('form').onsubmit=e=>{e.preventDefault();
+ if(!sel.service||!sel.barber||!sel.time)return toast('⚠️ Escolha serviço, barbeiro e horário');
+ const s=SERVICES.find(x=>x.id===sel.service),b=BARBERS.find(x=>x.id===sel.barber);
+ localStorage.setItem('barberpro_shop',$('shopPhone').value.replace(/\D/g,''));
+ bookings.push({id:Date.now(),serviceName:s.name,barber:sel.barber,barberName:b.name,date:$('date').value,time:sel.time,price:s.price,name:$('name').value,phone:$('phone').value,shopPhone:$('shopPhone').value.replace(/\D/g,'')});
+ save();sel.time=null;render();toast('✅ Agendamento confirmado!');
+ document.getElementById('meus').scrollIntoView({behavior:'smooth'})};
+render();
+</script></body></html>

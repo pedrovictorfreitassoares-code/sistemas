@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LojaFácil — Controle Financeiro</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,Arial,sans-serif}
+:root{--bg:#f4f6fb;--card:#fff;--pri:#5b4bdb;--ok:#16a34a;--bad:#dc2626;--txt:#17172a;--mut:#6b6b82}
+body{background:var(--bg);color:var(--txt)}
+header{background:linear-gradient(120deg,#5b4bdb,#8b3dff);color:#fff;padding:26px 5%}
+header h1{font-size:30px}header p{opacity:.85;margin-top:4px}
+main{max-width:1150px;margin:-18px auto 60px;padding:0 5%}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.kpi{background:var(--card);border-radius:18px;padding:20px;box-shadow:0 8px 24px #0001}
+.kpi small{color:var(--mut);font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:1px}
+.kpi b{display:block;font-size:28px;margin-top:8px}
+.kpi.in b{color:var(--ok)}.kpi.out b{color:var(--bad)}.kpi.profit b{color:var(--pri)}
+.panel{background:var(--card);border-radius:18px;padding:22px;box-shadow:0 8px 24px #0001;margin-top:18px}
+h2{font-size:20px;margin-bottom:16px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{font-size:12px;color:var(--mut);font-weight:700;display:block;margin-bottom:5px}
+input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:11px;font-size:14px;background:#fff}
+.full{grid-column:1/-1}
+.btn{background:var(--pri);color:#fff;border:0;padding:14px;border-radius:12px;font-weight:900;cursor:pointer;width:100%}
+.btn2{background:#eceaff;color:var(--pri);border:0;padding:11px 16px;border-radius:11px;font-weight:800;cursor:pointer}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.filters>*{flex:1;min-width:140px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;color:var(--mut);font-size:11px;text-transform:uppercase;padding:10px 6px}
+td{padding:11px 6px;border-top:1px solid #eee}
+.tag{padding:4px 10px;border-radius:99px;font-size:11px;font-weight:900}
+.tag.in{background:#dcfce7;color:var(--ok)}.tag.out{background:#fee2e2;color:var(--bad)}
+.del{background:none;border:0;cursor:pointer;font-size:16px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:170px;padding-top:10px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bar i{display:block;width:100%;max-width:42px;border-radius:8px 8px 0 0;background:linear-gradient(#8b3dff,#5b4bdb);min-height:4px}
+.bar small{color:var(--mut);font-size:11px}
+.stock{display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid #eee;font-size:14px}
+.low{color:var(--bad);font-weight:900}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(90px);background:#17172a;color:#fff;font-weight:800;padding:14px 22px;border-radius:13px;transition:.3s;z-index:99}
+.toast.show{transform:translateX(-50%)}
+@media(max-width:760px){.cols{grid-template-columns:1fr}form{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>💰 LojaFácil</h1><p>Controle financeiro da sua loja — receitas, despesas, lucro e estoque em um só lugar.</p></header>
+<main>
+<div class="cards">
+<div class="kpi in"><small>Receitas (mês)</small><b id="kIn">R$ 0</b></div>
+<div class="kpi out"><small>Despesas (mês)</small><b id="kOut">R$ 0</b></div>
+<div class="kpi profit"><small>Lucro (mês)</small><b id="kProfit">R$ 0</b></div>
+<div class="kpi"><small>Vendas (mês)</small><b id="kSales">0</b></div>
+</div>
+<div class="cols">
+<section class="panel"><h2>➕ Novo lançamento</h2>
+<form id="form">
+<div><label>Tipo</label><select id="type"><option value="in">Receita / Venda</option><option value="out">Despesa</option></select></div>
+<div><label>Valor (R$) *</label><input id="value" type="number" step="0.01" min="0" required placeholder="0,00"></div>
+<div class="full"><label>Descrição *</label><input id="desc" required placeholder="Ex.: Venda camiseta, aluguel, fornecedor..."></div>
+<div><label>Categoria</label><select id="cat"><option>Vendas</option><option>Fornecedor</option><option>Aluguel</option><option>Energia/Internet</option><option>Marketing</option><option>Funcionários</option><option>Outros</option></select></div>
+<div><label>Data</label><input id="date" type="date"></div>
+<button class="btn full">Salvar lançamento</button></form>
+<div style="display:flex;gap:10px;margin-top:14px"><button class="btn2" onclick="exportCSV()">⬇ Exportar CSV (Excel)</button>
+<button class="btn2" onclick="if(confirm('Apagar todos os dados?')){localStorage.removeItem('lojafacil');location.reload()}">Limpar dados</button></div>
+</section>
+<section class="panel"><h2>📊 Receitas — últimos 6 meses</h2><div class="bars" id="chart"></div>
+<h2 style="margin-top:24px">📦 Estoque (alerta de baixo)</h2><div id="stock"></div></section>
+</div>
+<section class="panel"><h2>🧾 Lançamentos</h2>
+<div class="filters"><input id="search" placeholder="🔎 Buscar descrição...">
+<select id="fType"><option value="">Todos os tipos</option><option value="in">Receitas</option><option value="out">Despesas</option></select>
+<input id="fMonth" type="month"></div>
+<div style="overflow:auto"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Tipo</th><th>Valor</th><th></th></tr></thead>
+<tbody id="rows"></tbody></table></div></section>
+</main><div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id),money=v=>'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2});
+const seed=()=>{const now=new Date(),d=o=>{const x=new Date(now);x.setDate(x.getDate()-o);return x.toISOString().slice(0,10)};
+return[{id:1,type:'in',value:349.9,desc:'Venda conjunto masculino',cat:'Vendas',date:d(1)},
+{id:2,type:'in',value:189.9,desc:'Venda tênis',cat:'Vendas',date:d(2)},
+{id:3,type:'out',value:420,desc:'Fornecedor de roupas',cat:'Fornecedor',date:d(3)},
+{id:4,type:'in',value:259.8,desc:'Vendas do Instagram',cat:'Vendas',date:d(4)},
+{id:5,type:'out',value:89.9,desc:'Internet da loja',cat:'Energia/Internet',date:d(5)},
+{id:6,type:'in',value:499,desc:'Venda kit completo',cat:'Vendas',date:d(35)}]};
+let data=JSON.parse(localStorage.getItem('lojafacil')||'null')||seed();
+const STOCK=[{name:'Conjunto masculino M',qty:14},{name:'Camiseta oversized',qty:3},{name:'Tênis runner 40',qty:8},{name:'Relógio pulseira aço',qty:2},{name:'Boné aba reta',qty:21}];
+$('date').value=new Date().toISOString().slice(0,10);
+$('fMonth').value=new Date().toISOString().slice(0,7);
+function save(){localStorage.setItem('lojafacil',JSON.stringify(data))}
+function render(){
+ const m=$('fMonth').value||new Date().toISOString().slice(0,7);
+ const month=data.filter(x=>x.date.startsWith(m));
+ const inn=month.filter(x=>x.type==='in').reduce((a,x)=>a+x.value,0);
+ const out=month.filter(x=>x.type==='out').reduce((a,x)=>a+x.value,0);
+ $('kIn').textContent=money(inn);$('kOut').textContent=money(out);$('kProfit').textContent=money(inn-out);
+ $('kSales').textContent=month.filter(x=>x.type==='in').length;
+ // chart 6 months
+ const months=[];for(let i=5;i>=0;i--){const d=new Date();d.setMonth(d.getMonth()-i);
+  const key=d.toISOString().slice(0,7);
+  months.push({label:d.toLocaleDateString('pt-BR',{month:'short'}).replace('.',''),
+   v:data.filter(x=>x.type==='in'&&x.date.startsWith(key)).reduce((a,x)=>a+x.value,0)})}
+ const max=Math.max(...months.map(x=>x.v),1);
+ $('chart').innerHTML=months.map(x=>`<div class="bar" title="${money(x.v)}"><i style="height:${Math.max(x.v/max*130,4)}px"></i><small>${x.label}</small></div>`).join('');
+ $('stock').innerHTML=STOCK.map(s=>`<div class="stock"><span>${s.name}</span><b class="${s.qty<=3?'low':''}">${s.qty} un.${s.qty<=3?' ⚠️':''}</b></div>`).join('');
+ const q=$('search').value.toLowerCase(),ft=$('fType').value;
+ const list=data.filter(x=>(!m||x.date.startsWith(m))&&(!ft||x.type===ft)&&x.desc.toLowerCase().includes(q))
+  .sort((a,b)=>b.date.localeCompare(a.date));
+ $('rows').innerHTML=list.length?list.map(x=>`<tr><td>${x.date.split('-').reverse().join('/')}</td><td><b>${x.desc}</b></td><td>${x.cat}</td>
+ <td><span class="tag ${x.type}">${x.type==='in'?'Receita':'Despesa'}</span></td>
+ <td style="font-weight:900;color:${x.type==='in'?'var(--ok)':'var(--bad)'}">${x.type==='in'?'+':'−'} ${money(x.value)}</td>
+ <td><button class="del" onclick="del(${x.id})">🗑️</button></td></tr>`).join('')
+ :'<tr><td colspan="6" style="text-align:center;color:var(--mut);padding:26px">Nenhum lançamento neste filtro.</td></tr>';
+}
+function del(id){data=data.filter(x=>x.id!==id);save();render();toast('Lançamento apagado')}
+function toast(m){$('toast').textContent=m;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2400)}
+function exportCSV(){const csv='Data;Descricao;Categoria;Tipo;Valor\n'+data.map(x=>[x.date,x.desc,x.cat,x.type==='in'?'Receita':'Despesa',x.value.toFixed(2).replace('.',',')].join(';')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='lojafacil.csv';a.click();toast('CSV exportado ✅')}
+$('form').onsubmit=e=>{e.preventDefault();
+ data.push({id:Date.now(),type:$('type').value,value:parseFloat($('value').value),desc:$('desc').value,cat:$('cat').value,date:$('date').value});
+ save();e.target.reset();$('date').value=new Date().toISOString().slice(0,10);render();toast('✅ Lançamento salvo')};
+['search','fType','fMonth'].forEach(id=>$(id).oninput=render);
+save();render();
+</script></body></html>

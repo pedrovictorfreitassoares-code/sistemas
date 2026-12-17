@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SaborDigital — Cardápio com Pedidos no WhatsApp</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui,Arial,sans-serif}
+:root{--bg:#fff8f0;--card:#fff;--pri:#e63900;--pri2:#ff7a1a;--txt:#241612;--mut:#8a7468;--ok:#16a34a}
+body{background:var(--bg);color:var(--txt);padding-bottom:96px}
+.hero{background:linear-gradient(120deg,#e63900,#ff7a1a);color:#fff;padding:44px 5% 34px;text-align:center}
+.hero h1{font-size:clamp(32px,6vw,54px)}.hero p{opacity:.92;margin-top:8px}
+.badge{display:inline-block;background:#ffffff2b;padding:7px 16px;border-radius:99px;font-weight:800;margin-top:16px;font-size:13px}
+main{max-width:1100px;margin:auto;padding:24px 5%}
+.search{width:100%;padding:16px 18px;border:2px solid #f0ddd0;border-radius:16px;font-size:16px;background:#fff}
+.cats{display:flex;gap:10px;overflow:auto;padding:16px 0}
+.cat{white-space:nowrap;border:2px solid #f0ddd0;background:#fff;padding:11px 20px;border-radius:99px;font-weight:800;cursor:pointer}
+.cat.sel{background:var(--pri);color:#fff;border-color:var(--pri)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.item{background:var(--card);border-radius:20px;padding:20px;box-shadow:0 6px 20px #e6390014;position:relative}
+.item .emo{font-size:52px}.item h3{margin:10px 0 5px}.item p{color:var(--mut);font-size:14px;min-height:38px}
+.promo{position:absolute;top:14px;right:14px;background:var(--ok);color:#fff;font-size:11px;font-weight:900;padding:5px 10px;border-radius:99px}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+.price{font-size:21px;font-weight:900;color:var(--pri)}.old{color:var(--mut);text-decoration:line-through;font-size:13px}
+.add{background:var(--pri);color:#fff;border:0;padding:12px 18px;border-radius:12px;font-weight:900;cursor:pointer}
+.add:hover{background:var(--pri2)}
+.cartbar{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:#241612;color:#fff;border:0;
+ padding:17px 26px;border-radius:99px;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 12px 30px #0004;z-index:20;width:min(92vw,480px)}
+.drawer{position:fixed;inset:0;background:#0008;display:none;z-index:30}
+.drawer.open{display:block}
+.sheet{position:absolute;right:0;top:0;height:100%;width:min(430px,94vw);background:#fff;padding:24px;overflow:auto}
+.sheet h2{margin-bottom:16px}
+.line{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #f3e6dc;gap:10px}
+.qty{display:flex;align-items:center;gap:10px}.qty button{width:30px;height:30px;border-radius:50%;border:2px solid #f0ddd0;background:#fff;font-weight:900;cursor:pointer}
+label{font-size:12px;color:var(--mut);font-weight:800;display:block;margin:14px 0 5px}
+input,select{width:100%;padding:13px;border:1px solid #e8d5c8;border-radius:12px;font-size:15px}
+.total{font-size:22px;font-weight:900;display:flex;justify-content:space-between;margin:20px 0}
+.send{width:100%;background:#22c55e;color:#fff;border:0;padding:17px;border-radius:14px;font-weight:900;font-size:16px;cursor:pointer}
+.close{float:right;background:none;border:0;font-size:24px;cursor:pointer}
+.empty{text-align:center;color:var(--mut);padding:36px}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(80px);background:#241612;color:#fff;font-weight:800;padding:13px 22px;border-radius:13px;transition:.3s;z-index:99}
+.toast.show{transform:translateX(-50%)}
+</style></head><body>
+<section class="hero"><h1>🍔 Sabor Digital</h1><p>Cardápio online — peça em 1 minuto e receba em casa</p>
+<span class="badge">🟢 Aberto agora • Entrega em 30–45 min • Taxa R$ 5,00</span></section>
+<main>
+<input class="search" id="search" placeholder="🔎 Buscar no cardápio... (ex.: pizza, açaí)">
+<div class="cats" id="cats"></div>
+<div class="grid" id="menu"></div>
+</main>
+<button class="cartbar" id="cartbar" onclick="openCart()">🛒 Ver sacola • R$ 0,00</button>
+<div class="drawer" id="drawer"><div class="sheet">
+<button class="close" onclick="closeCart()">✕</button><h2>🛒 Sua sacola</h2>
+<div id="lines"></div>
+<label>Seu nome *</label><input id="cname" placeholder="Ex.: Maria Souza">
+<label>Endereço de entrega *</label><input id="caddr" placeholder="Rua, número, bairro">
+<label>Forma de pagamento</label><select id="cpay"><option>Pix</option><option>Cartão na entrega</option><option>Dinheiro</option></select>
+<label>WhatsApp do restaurante (só números, com DDD)</label><input id="shop" placeholder="5585999999999">
+<div class="total"><span>Total + entrega</span><span id="total">R$ 0,00</span></div>
+<button class="send" onclick="sendOrder()">📲 Enviar pedido no WhatsApp</button>
+<p style="color:var(--mut);font-size:12px;margin-top:12px;text-align:center">O pedido abre pronto no WhatsApp do restaurante. Sem cadastro, sem aplicativo.</p>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+const MENU=[
+{id:1,cat:'Lanches',emo:'🍔',name:'X-Burger da Casa',desc:'Blend 160g, queijo, alface, tomate e molho especial',price:24.9,old:29.9},
+{id:2,cat:'Lanches',emo:'🍟',name:'Batata Frita Grande',desc:'Crocante, com cheddar e bacon',price:18.9},
+{id:3,cat:'Pizzas',emo:'🍕',name:'Pizza Calabresa',desc:'Molho artesanal, calabresa, cebola e orégano',price:44.9,old:54.9},
+{id:4,cat:'Pizzas',emo:'🧀',name:'Pizza Quatro Queijos',desc:'Mussarela, provolone, parmesão e catupiry',price:49.9},
+{id:5,cat:'Pratos',emo:'🍛',name:'PF Executivo',desc:'Arroz, feijão, frango grelhado, salada e farofa',price:21.9},
+{id:6,cat:'Pratos',emo:'🥩',name:'Escondidinho de Carne',desc:'Purê de macaxeira gratinado com queijo',price:27.9},
+{id:7,cat:'Sobremesas',emo:'🍮',name:'Pudim de Leite',desc:'Receita da casa, calda de caramelo',price:12.9},
+{id:8,cat:'Sobremesas',emo:'🍧',name:'Açaí 500ml',desc:'Com leite ninho, morango e granola',price:19.9,old:24.9},
+{id:9,cat:'Bebidas',emo:'🥤',name:'Refrigerante Lata',desc:'Coca, Guaraná ou Fanta 350ml gelado',price:6.9},
+{id:10,cat:'Bebidas',emo:'🍊',name:'Suco Natural',desc:'Laranja, maracujá ou acerola 400ml',price:9.9}];
+const CATS=['Todos','Lanches','Pizzas','Pratos','Sobremesas','Bebidas'];
+const $=id=>document.getElementById(id),money=v=>'R$ '+v.toFixed(2).replace('.',',');
+let cat='Todos',cart=JSON.parse(localStorage.getItem('sabordigital_cart')||'{}');
+$('shop').value=localStorage.getItem('sabordigital_shop')||'';
+function render(){
+ $('cats').innerHTML=CATS.map(c=>`<button class="cat ${cat===c?'sel':''}" onclick="cat='${c}';render()">${c}</button>`).join('');
+ const q=$('search').value.toLowerCase();
+ const list=MENU.filter(i=>(cat==='Todos'||i.cat===cat)&&(i.name+i.desc).toLowerCase().includes(q));
+ $('menu').innerHTML=list.length?list.map(i=>`<div class="item">${i.old?'<span class="promo">PROMO</span>':''}
+ <div class="emo">${i.emo}</div><h3>${i.name}</h3><p>${i.desc}</p>
+ <div class="row"><div>${i.old?`<div class="old">${money(i.old)}</div>`:''}<div class="price">${money(i.price)}</div></div>
+ <button class="add" onclick="add(${i.id})">Adicionar +</button></div></div>`).join('')
+ :'<div class="empty">Nada encontrado 😕 Tente outra busca.</div>';
+ const n=Object.values(cart).reduce((a,b)=>a+b,0);
+ $('cartbar').textContent=`🛒 Ver sacola (${n}) • ${money(subtotal())}`;
+ const lines=Object.entries(cart).filter(([,q])=>q>0);
+ $('lines').innerHTML=lines.length?lines.map(([id,q])=>{const i=MENU.find(x=>x.id==id);
+  return `<div class="line"><div><b>${i.emo} ${i.name}</b><br><small>${money(i.price*q)}</small></div>
+  <div class="qty"><button onclick="chg(${id},-1)">−</button><b>${q}</b><button onclick="chg(${id},1)">+</button></div></div>`}).join('')
+ :'<div class="empty">Sacola vazia 🛒<br>Adicione algo gostoso do cardápio.</div>';
+ $('total').textContent=money(subtotal()+(subtotal()?5:0));
+}
+function subtotal(){return Object.entries(cart).reduce((a,[id,q])=>a+MENU.find(x=>x.id==id).price*q,0)}
+function save(){localStorage.setItem('sabordigital_cart',JSON.stringify(cart));render()}
+function add(id){cart[id]=(cart[id]||0)+1;save();toast('✅ Adicionado à sacola')}
+function chg(id,d){cart[id]=Math.max(0,(cart[id]||0)+d);if(!cart[id])delete cart[id];save()}
+function openCart(){$('drawer').classList.add('open');render()}
+function closeCart(){$('drawer').classList.remove('open')}
+function toast(m){$('toast').textContent=m;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)}
+function sendOrder(){
+ if(!subtotal())return toast('⚠️ Sacola vazia');
+ if(!$('cname').value||!$('caddr').value)return toast('⚠️ Preencha nome e endereço');
+ const shop=$('shop').value.replace(/\D/g,'');localStorage.setItem('sabordigital_shop',shop);
+ const items=Object.entries(cart).map(([id,q])=>{const i=MENU.find(x=>x.id==id);return `${q}x ${i.name} — ${money(i.price*q)}`}).join('\n');
+ const msg=`🍔 *Novo pedido — Sabor Digital*\n\n${items}\n\nEntrega: R$ 5,00\n*Total: ${money(subtotal()+5)}*\n\nNome: ${$('cname').value}\nEndereço: ${$('caddr').value}\nPagamento: ${$('cpay').value}`;
+ const orders=JSON.parse(localStorage.getItem('sabordigital_orders')||'[]');
+ orders.push({at:new Date().toISOString(),total:subtotal()+5,name:$('cname').value});
+ localStorage.setItem('sabordigital_orders',JSON.stringify(orders));
+ window.open(`https://wa.me/${shop}?text=${encodeURIComponent(msg)}`,'_blank');
+ cart={};save();closeCart();toast('📲 Pedido enviado!')}
+$('search').oninput=render;render();
+</script></body></html>
